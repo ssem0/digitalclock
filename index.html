@@ -1,24 +1,142 @@
 <!DOCTYPE html>
-<html lang = "en">
+<html lang="en" data-theme="day">
 <head>
     <meta charset="UTF-8">
-    <title>Digital Clock</title>
-    <style>
-        body{
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            height: 100vh;
-            background-color: #222;
-            color: rgb(91, 98, 100);
-            font-family: 'Courier New', Courier, monospace;
-            font-size: 5em;
-        }
-    </style>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Miffy Time Suite</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <div id = 'clock'>--:--:--</div>
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-    <script src="digclock.js"></script>
+    <main class="app">
+        <header class="app-header">
+            <div class="header-top">
+                <div class="brand-lockup">
+                    <!-- Minimalist Miffy with Day/Bedtime states -->
+                    <svg id="miffy-mascot" class="miffy-svg" viewBox="0 0 88 96" width="54" height="60" aria-hidden="true">
+                        <!-- Left & Right Ears -->
+                        <rect x="23" y="4" width="13" height="38" rx="6.5" fill="var(--miffy-fur)" stroke="var(--outline)" stroke-width="2.6" />
+                        <rect x="52" y="4" width="13" height="38" rx="6.5" fill="var(--miffy-fur)" stroke="var(--outline)" stroke-width="2.6" />
+                        <!-- Head -->
+                        <ellipse cx="44" cy="58" rx="28" ry="24" fill="var(--miffy-fur)" stroke="var(--outline)" stroke-width="2.6" />
+                        <!-- Day Eyes -->
+                        <g class="miffy-eyes-day">
+                            <circle cx="34" cy="55" r="2.7" fill="var(--outline)" />
+                            <circle cx="54" cy="55" r="2.7" fill="var(--outline)" />
+                        </g>
+                        <!-- Bedtime Closed Eyes -->
+                        <g class="miffy-eyes-bedtime">
+                            <path d="M30.5 55.5 Q34 58.5 37.5 55.5" fill="none" stroke="var(--outline)" stroke-width="2.4" stroke-linecap="round" />
+                            <path d="M50.5 55.5 Q54 58.5 57.5 55.5" fill="none" stroke="var(--outline)" stroke-width="2.4" stroke-linecap="round" />
+                        </g>
+                        <!-- Cheek Blush -->
+                        <ellipse cx="27.5" cy="61" rx="4.2" ry="2.2" fill="var(--blush)" opacity="0.7" />
+                        <ellipse cx="60.5" cy="61" rx="4.2" ry="2.2" fill="var(--blush)" opacity="0.7" />
+                        <!-- Signature X Nose/Mouth -->
+                        <path d="M41.5 60.5 L46.5 64.5 M46.5 60.5 L41.5 64.5" stroke="var(--outline)" stroke-width="2.1" stroke-linecap="round" />
+                        <!-- Little Pastel Outfit Collar -->
+                        <path d="M24 81 Q44 92 64 81 L64 93 L24 93 Z" fill="var(--pastel-accent)" stroke="var(--outline)" stroke-width="2.6" stroke-linejoin="round" />
+                    </svg>
+                    <div>
+                        <h1>Miffy Time Suite</h1>
+                        <p id="miffy-status-line" class="subtitle">Sunny morning stroll · World clock, focus &amp; stopwatch</p>
+                    </div>
+                </div>
+
+                <div class="header-actions">
+                    <button type="button" id="theme-toggle" class="theme-btn" aria-pressed="false" aria-label="Toggle Day and Bedtime theme">
+                        <span id="theme-icon" aria-hidden="true">☾</span>
+                        <span id="theme-label">Bedtime</span>
+                    </button>
+                </div>
+            </div>
+
+            <nav class="mode-tabs" role="tablist" aria-label="Application modes">
+                <button type="button" class="tab-btn" role="tab" id="tab-clock" data-mode="clock" aria-selected="true" aria-controls="panel-clock">World Clock</button>
+                <button type="button" class="tab-btn" role="tab" id="tab-pomodoro" data-mode="pomodoro" aria-selected="false" aria-controls="panel-pomodoro">Focus Timer</button>
+                <button type="button" class="tab-btn" role="tab" id="tab-stopwatch" data-mode="stopwatch" aria-selected="false" aria-controls="panel-stopwatch">Stopwatch</button>
+            </nav>
+        </header>
+
+        <!-- MODE 1: WORLD CLOCK -->
+        <section id="panel-clock" class="mode-panel" role="tabpanel" aria-labelledby="tab-clock">
+            <div class="controls" aria-label="Clock settings">
+                <button id="toggle-format" type="button">24-Hour</button>
+                <button id="toggle-seconds" type="button">Seconds: On</button>
+                <button id="toggle-date" type="button">Date: On</button>
+
+                <div class="zone-picker">
+                    <label for="timezone-select" class="sr-only">Select time zone</label>
+                    <select id="timezone-select"></select>
+                    <button id="pin-zone" type="button">Pin Zone</button>
+                </div>
+            </div>
+
+            <div class="primary-display" aria-label="Primary time display">
+                <div id="active-zone-label" class="zone-label"></div>
+                <time id="clock" class="readout" datetime="" aria-live="off">--:--:--</time>
+                <div id="date-display" class="sub-readout"></div>
+            </div>
+
+            <div class="world-clock" aria-label="Pinned time zones">
+                <h2>Pinned Zones</h2>
+                <ul id="pinned-zones-list" class="zone-list"></ul>
+            </div>
+        </section>
+
+        <!-- MODE 2: POMODORO / FOCUS TIMER -->
+        <section id="panel-pomodoro" class="mode-panel" role="tabpanel" aria-labelledby="tab-pomodoro" hidden>
+            <div class="controls pomodoro-presets" aria-label="Focus session presets">
+                <button type="button" class="preset-btn" data-phase="focus">Focus (25m)</button>
+                <button type="button" class="preset-btn" data-phase="shortBreak">Short Break (5m)</button>
+                <button type="button" class="preset-btn" data-phase="longBreak">Long Break (15m)</button>
+                <label class="custom-minutes-label">
+                    <span>Custom min:</span>
+                    <input id="custom-minutes-input" type="number" min="1" max="180" value="25" aria-label="Custom timer minutes">
+                </label>
+                <button type="button" id="apply-custom-minutes">Set</button>
+            </div>
+
+            <div class="primary-display" aria-label="Focus timer readout">
+                <div id="pomo-phase-label" class="zone-label">Focus Session</div>
+                <div id="pomo-readout" class="readout" aria-live="off">25:00</div>
+                <div id="pomo-stats" class="sub-readout">Completed sessions: 0 · Shortcuts: Space (Start/Pause), R (Reset)</div>
+            </div>
+
+            <div class="action-row">
+                <button type="button" id="pomo-start-pause" class="btn-primary">Start</button>
+                <button type="button" id="pomo-reset">Reset</button>
+                <button type="button" id="pomo-skip">Skip Phase</button>
+                <button type="button" id="pomo-sound-toggle">Sound: On</button>
+            </div>
+        </section>
+
+        <!-- MODE 3: STOPWATCH -->
+        <section id="panel-stopwatch" class="mode-panel" role="tabpanel" aria-labelledby="tab-stopwatch" hidden>
+            <div class="primary-display" aria-label="Stopwatch readout">
+                <div class="zone-label">Elapsed Time</div>
+                <div id="sw-readout" class="readout" aria-live="off">00:00.00</div>
+                <div class="sub-readout">Shortcuts: Space (Start/Pause), L (Lap), R (Reset)</div>
+            </div>
+
+            <div class="action-row">
+                <button type="button" id="sw-start-pause" class="btn-primary">Start</button>
+                <button type="button" id="sw-lap" disabled>Lap</button>
+                <button type="button" id="sw-reset">Reset</button>
+            </div>
+
+            <div class="laps-section" aria-label="Recorded laps">
+                <div class="laps-header">
+                    <h2>Lap Splits</h2>
+                    <span id="lap-count" class="muted-text">0 laps</span>
+                </div>
+                <ul id="sw-laps-list" class="laps-list"></ul>
+            </div>
+        </section>
+    </main>
+
+    <script src="digclock.js" defer></script>
 </body>
 </html>
